@@ -110,6 +110,22 @@ td:last-child{font-family:var(--display);font-weight:700;font-size:18px}
 td.empty{color:var(--muted-fg)}
 th .sw{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:1px}
 
+/* Presenter mode */
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.item.covered{background:repeating-linear-gradient(135deg,var(--card) 0 14px,var(--muted) 14px 28px)}
+.item.covered .name span,.item.covered .total{color:var(--muted-fg)}
+.step.covered{background:rgba(255,255,255,.1);border:2px dashed rgba(255,255,255,.5);color:#fff;box-shadow:none}
+.pres{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;width:max-content;max-width:calc(100vw - 24px);background:#1A1030;color:#fff;padding:8px;border-radius:20px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.pres[hidden]{display:none}
+.pres-n{padding:0 10px;font-family:var(--display);font-weight:600;font-size:18px}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-weight:500;cursor:pointer;transition:background-color .2s ease}
+.pbtn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.pbtn.main{background:var(--accent);color:var(--on-accent);border-color:transparent;font-family:var(--display);font-weight:600;font-size:19px;padding:0 24px}
+.pbtn.main:hover:not(:disabled){background:#F97316}
+.pbtn:disabled{opacity:.4;cursor:default}
+.pbtn svg{width:22px;height:22px}
+body.presenting{padding-bottom:120px}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 .err{display:none;margin:16px 0 0;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down);font-weight:500}
 .err.show{display:block}
 footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bottom));color:var(--muted-fg);font-size:14px}
@@ -147,6 +163,8 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}80%,100%{box-shadow:0 0 0 10px rgba(74,222,128,0)}}
   @keyframes pop{from{opacity:0;transform:translateY(-60%) scale(.5)}to{opacity:1;transform:translateY(-60%) scale(1)}}
   @keyframes fadeout{to{opacity:0}}
+  .flipin{animation:flipin .75s cubic-bezier(.2,.8,.2,1) both;transform-origin:center top}
+  @keyframes flipin{from{opacity:0;transform:perspective(900px) rotateX(-85deg)}to{opacity:1;transform:none}}
   @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
 }
 </style>
@@ -161,6 +179,10 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
         ZPOT
       </div>
       <span class="live" id="live"><i aria-hidden="true"></i><span id="live-t">กำลังเชื่อมต่อ…</span></span>
+      <button class="btn" id="present" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        <span>ประกาศผล</span>
+      </button>
       <button class="btn" id="fs" type="button" aria-label="แสดงเต็มจอ">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
         <span>เต็มจอ</span>
@@ -224,6 +246,16 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   </section>
 </main>
 
+<div class="pres" id="pres" role="toolbar" aria-label="ควบคุมการประกาศผล" hidden>
+  <span class="pres-n num" id="pres-n" aria-label="จำนวนอันดับที่เปิดแล้ว">0/0</span>
+  <button class="pbtn" id="p-back" type="button" aria-label="ปิดอันดับล่าสุดกลับ">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+  </button>
+  <button class="pbtn main" id="p-next" type="button">เปิดอันดับถัดไป</button>
+  <button class="pbtn" id="p-all" type="button">เปิดทั้งหมด</button>
+  <button class="pbtn" id="p-exit" type="button">ออกจากโหมด</button>
+</div>
+
 <footer>
   <div class="wrap">คะแนนดึงสดจาก Google Sheet "คะแนนกิจกรรม ZPOT"</div>
   <p id="sr" role="status" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
@@ -271,8 +303,13 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   let prevRanks = null;   // group -> rank at the last change, to show movement
   let lastSig = '';
   let first = true;
+  let lastRows = [];
   const rowEls = new Map();      // group -> row parts, kept between refreshes so rows can move
   const podiumWho = ['', '', ''];
+
+  // Presenter mode: every rank starts covered and is revealed one at a time, last place first
+  const reveal = { on: false, order: [] };
+  const isHidden = (g) => reveal.on && !reveal.order.includes(g);
 
   // Count a number up (or down) to its new value
   const countTo = (node, from, to, delay = 0) => {
@@ -288,14 +325,15 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
     requestAnimationFrame(tick);
   };
 
-  const makeRow = (group) => {
+  const makeRow = () => {
     const li = el('li', 'item');
     const rank = el('div', 'rank num');
     const mid = el('div', 'mid');
     const name = el('div', 'name');
+    const label = el('span');
     const move = el('span', 'move');
     move.hidden = true;
-    name.append(el('span', null, `กลุ่ม ${group}`), move);
+    name.append(label, move);
     const track = el('div', 'track');
     track.setAttribute('role', 'img');
     const fill = el('div', 'fill');
@@ -307,43 +345,30 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
     const tot = el('span', 'num');
     total.append(pop, tot, el('small', null, 'คะแนน'));
     li.append(rank, mid, total);
-    return { li, rank, move, track, fill, pop, tot, shown: null, popTimer: 0 };
+    return { li, rank, label, move, track, fill, pop, tot, shown: null, popTimer: 0 };
   };
 
-  const render = (groups) => {
-    const rows = groups.map((g) => ({ ...g, total: PARTS.reduce((s, p) => s + (g[p] ?? 0), 0) }))
-      .sort((a, b) => b.total - a.total || String(a.group).localeCompare(String(b.group), 'th', { numeric: true }));
-    rows.forEach((r, i) => { r.rank = i > 0 && r.total === rows[i - 1].total ? rows[i - 1].rank : i + 1; });
-
-    const sig = JSON.stringify(rows.map((r) => [r.group, ...PARTS.map((p) => r[p])]));
-    if (sig === lastSig) return false;
-    const moved = new Map();
-    if (prevRanks) for (const r of rows) { const before = prevRanks.get(r.group); if (before != null && before !== r.rank) moved.set(r.group, before - r.rank); }
-    prevRanks = new Map(rows.map((r) => [r.group, r.rank]));
-    lastSig = sig;
-
-    const top = rows.length ? rows[0].total : 0;
-    const max = Math.max(top, 1);
-    const animate = !reduce.matches;
-
-    // Podium: visual order 2nd · 1st · 3rd, heights by score
+  const paintPodium = (rows, max, animate) => {
     const pod = $('podium');
     const slots = [rows[1], rows[0], rows[2]];
     const cls = ['s2', 's1', 's3'];
     pod.replaceChildren(...slots.map((r, k) => {
       if (!r) { const e = el('div', 'step empty'); e.style.height = ['62%', '100%', '46%'][k]; podiumWho[k] = ''; return e; }
-      const changed = podiumWho[k] !== String(r.group);
-      podiumWho[k] = String(r.group);
-      const s = el('div', `step ${cls[k]}${changed ? ' rise' : ''}`);
-      s.style.height = `${Math.round(45 + 55 * (r.total / max))}%`;
+      const hidden = isHidden(r.group);
+      const key = hidden ? `?${r.rank}` : String(r.group);
+      const changed = podiumWho[k] !== key;
+      podiumWho[k] = key;
+      const s = el('div', `step ${hidden ? 'covered' : cls[k]}${changed && animate ? ' rise' : ''}`);
+      s.style.height = hidden ? ['80%', '100%', '65%'][k] : `${Math.round(45 + 55 * (r.total / max))}%`;
       if (first) s.style.animationDelay = `${[120, 0, 240][k]}ms`;
-      if (r.rank === 1) s.append(svgUse(ICON_CROWN));
-      s.append(el('div', 'pos num', r.rank), el('div', 'who', `กลุ่ม ${r.group}`), el('div', 'pts num', `${fmt(r.total)} คะแนน`));
+      if (!hidden && r.rank === 1) s.append(svgUse(ICON_CROWN));
+      s.append(el('div', 'pos num', r.rank), el('div', 'who', hidden ? '?' : `กลุ่ม ${r.group}`), el('div', 'pts num', hidden ? 'ยังไม่เปิดผล' : `${fmt(r.total)} คะแนน`));
       return s;
     }));
-    pod.setAttribute('aria-label', 'แท่นอันดับ: ' + rows.slice(0, 3).map((r) => `อันดับ ${r.rank} กลุ่ม ${r.group} ${fmt(r.total)} คะแนน`).join(', '));
+    pod.setAttribute('aria-label', 'แท่นอันดับ: ' + rows.slice(0, 3).map((r) => isHidden(r.group) ? `อันดับ ${r.rank} ยังไม่เปิดผล` : `อันดับ ${r.rank} กลุ่ม ${r.group} ${fmt(r.total)} คะแนน`).join(', '));
+  };
 
-    // Full ranking — rows are kept and moved, so a change in order slides instead of jumping
+  const paintBoard = (rows, max, animate, moved, revealed) => {
     const board = $('board');
     const before = new Map();
     for (const [g, R] of rowEls) before.set(g, R.li.getBoundingClientRect().top);
@@ -354,15 +379,33 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
     rows.forEach((r, i) => {
       let R = rowEls.get(r.group);
       const isNew = !R;
-      if (isNew) { R = makeRow(r.group); rowEls.set(r.group, R); }
+      if (isNew) { R = makeRow(); rowEls.set(r.group, R); }
       board.append(R.li);
+      const hidden = isHidden(r.group);
+      const entering = !hidden && R.shown == null;   // its score is shown for the first time
+      const delay = isNew ? 150 + i * 60 : 250;
 
-      R.li.className = 'item' + (r.rank === 1 ? ' lead' : '') + (isNew && animate ? ' rise' : '');
+      R.li.className = 'item' + (hidden ? ' covered' : r.rank === 1 ? ' lead' : '')
+        + (isNew && animate ? ' rise' : '') + (revealed === r.group && animate ? ' flipin' : '');
       if (isNew && animate) R.li.style.animationDelay = `${i * 60}ms`;
       R.rank.textContent = r.rank;
       R.rank.setAttribute('aria-label', `อันดับ ${r.rank}`);
 
-      const d = moved.get(r.group);
+      if (hidden) {
+        R.label.textContent = 'ยังไม่เปิดผล';
+        R.move.hidden = true;
+        R.pop.hidden = true;
+        R.track.setAttribute('aria-label', 'ยังไม่เปิดผล');
+        R.fill.replaceChildren();
+        R.fill.style.transition = 'none';
+        R.fill.style.transform = 'scaleX(0)';
+        R.tot.textContent = '?';
+        R.shown = null;
+        return;
+      }
+
+      R.label.textContent = `กลุ่ม ${r.group}`;
+      const d = entering ? 0 : moved.get(r.group);
       R.move.hidden = !d;
       if (d) {
         R.move.className = 'move ' + (d > 0 ? 'up' : 'down');
@@ -376,20 +419,18 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
         seg.style.background = `var(--c${PARTS.indexOf(p)})`;
         return seg;
       }));
-      const scale = `scaleX(${r.total / max})`;
-      if (isNew && animate) {
+      if (entering && animate) {
         R.fill.style.transition = 'none';
         R.fill.style.transform = 'scaleX(0)';
         void R.fill.offsetWidth;
-        R.fill.style.transition = '';
-        R.fill.style.transitionDelay = `${150 + i * 60}ms`;
+        R.fill.style.transitionDelay = `${delay}ms`;
       } else R.fill.style.transitionDelay = '0ms';
-      R.fill.style.transform = scale;
+      R.fill.style.transition = '';
+      R.fill.style.transform = `scaleX(${r.total / max})`;
 
       // Score: count up from what was shown; a "+N" badge pops beside it when it changes
-      const from = isNew ? (animate ? 0 : null) : R.shown;
-      countTo(R.tot, from, r.total, isNew ? 150 + i * 60 : 0);
-      if (!isNew && R.shown != null && R.shown !== r.total) {
+      countTo(R.tot, entering ? (animate ? 0 : null) : R.shown, r.total, entering ? delay : 0);
+      if (!entering && R.shown !== r.total) {
         const diff = r.total - R.shown;
         R.pop.hidden = true;
         void R.pop.offsetWidth; // restart the pop animation
@@ -413,21 +454,141 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
       R.li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 750, easing: EASE })
         .finished.then(() => { R.li.style.zIndex = ''; }, () => {});
     }
+  };
 
-    // Breakdown table
+  const paintTable = (rows) => {
+    $('breakdown').hidden = reveal.on && reveal.order.length < rows.length;
     $('rows').replaceChildren(...rows.map((r) => {
       const tr = el('tr');
       [`กลุ่ม ${r.group}`, ...PARTS.map((p) => r[p]), r.total].forEach((v, i) => {
-        const td = el('td', i > 0 && v == null ? 'empty' : '', i === 0 ? v : fmt(v));
-        tr.append(td);
+        tr.append(el('td', i > 0 && v == null ? 'empty' : '', i === 0 ? v : fmt(v)));
       });
       return tr;
     }));
+  };
 
+  const paint = (moved = new Map(), revealed = null) => {
+    const rows = lastRows;
+    const max = Math.max(rows.length ? rows[0].total : 0, 1);
+    const animate = !reduce.matches;
+    paintPodium(rows, max, animate);
+    paintBoard(rows, max, animate, moved, revealed);
+    paintTable(rows);
+    updatePresenter();
+  };
+
+  const render = (groups) => {
+    const rows = groups.map((g) => ({ ...g, total: PARTS.reduce((s, p) => s + (g[p] ?? 0), 0) }))
+      .sort((a, b) => b.total - a.total || String(a.group).localeCompare(String(b.group), 'th', { numeric: true }));
+    rows.forEach((r, i) => { r.rank = i > 0 && r.total === rows[i - 1].total ? rows[i - 1].rank : i + 1; });
+
+    const sig = JSON.stringify(rows.map((r) => [r.group, ...PARTS.map((p) => r[p])]));
+    if (sig === lastSig) return false;
+    const moved = new Map();
+    if (prevRanks) for (const r of rows) { const before = prevRanks.get(r.group); if (before != null && before !== r.rank) moved.set(r.group, before - r.rank); }
+    prevRanks = new Map(rows.map((r) => [r.group, r.rank]));
+    lastSig = sig;
+    lastRows = rows;
+    paint(moved);
     if (!first) $('sr').textContent = 'คะแนนอัปเดตแล้ว';
     first = false;
     return true;
   };
+
+  // ---------- Presenter controls ----------
+  const confetti = () => {
+    if (reduce.matches) return;
+    const c = el('canvas', 'confetti');
+    c.setAttribute('aria-hidden', 'true');
+    document.body.append(c);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+    c.width = W * dpr; c.height = H * dpr;
+    const ctx = c.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const colors = ['#7C3AED', '#EA580C', '#A78BFA', '#0D9488', '#DB2777', '#FACC15', '#FFFFFF'];
+    const ps = Array.from({ length: 220 }, () => {
+      const ox = [0.15, 0.5, 0.85][Math.floor(Math.random() * 3)];
+      return { x: W * ox, y: H * 0.45, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 17 - 7, s: 7 + Math.random() * 8, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: colors[Math.floor(Math.random() * colors.length)] };
+    });
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = now - t0;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of ps) {
+        p.vy += 0.36; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.globalAlpha = Math.max(0, 1 - t / 3800);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      }
+      if (t < 3800) requestAnimationFrame(step); else c.remove();
+    };
+    requestAnimationFrame(step);
+  };
+
+  const nextHidden = () => [...lastRows].reverse().find((r) => !reveal.order.includes(r.group));
+
+  function updatePresenter() {
+    document.body.classList.toggle('presenting', reveal.on);
+    $('pres').hidden = !reveal.on;
+    $('present').setAttribute('aria-pressed', String(reveal.on));
+    if (!reveal.on) return;
+    const n = lastRows.length, done = lastRows.filter((r) => reveal.order.includes(r.group)).length;
+    const nx = nextHidden();
+    $('pres-n').textContent = `${done}/${n}`;
+    $('p-next').disabled = !nx;
+    $('p-next').textContent = nx ? `เปิดอันดับ ${nx.rank}` : 'เปิดครบแล้ว';
+    $('p-back').disabled = reveal.order.length === 0;
+    $('p-all').disabled = !nx;
+  }
+
+  const revealNext = () => {
+    const r = nextHidden();
+    if (!r) return;
+    reveal.order.push(r.group);
+    paint(new Map(), r.group);
+    const smooth = reduce.matches ? 'auto' : 'smooth';
+    if (r.rank <= 3) window.scrollTo({ top: 0, behavior: smooth });
+    else rowEls.get(r.group)?.li.scrollIntoView({ block: 'center', behavior: smooth });
+    if (r.rank === 1) setTimeout(confetti, reduce.matches ? 0 : 450);
+    $('sr').textContent = `อันดับ ${r.rank}: กลุ่ม ${r.group} ${fmt(r.total)} คะแนน`;
+  };
+  const revealBack = () => {
+    if (!reveal.order.length) return;
+    reveal.order.pop();
+    paint();
+  };
+  const revealAll = () => {
+    for (const r of [...lastRows].reverse()) if (!reveal.order.includes(r.group)) reveal.order.push(r.group);
+    paint();
+  };
+  const enterPresenter = () => {
+    reveal.on = true;
+    reveal.order = [];
+    paint();
+    history.replaceState(null, '', '#reveal');
+    $('p-next').focus();
+  };
+  const exitPresenter = () => {
+    reveal.on = false;
+    reveal.order = [];
+    paint();
+    history.replaceState(null, '', location.pathname + location.search);
+    $('present').focus();
+  };
+
+  $('present').addEventListener('click', () => (reveal.on ? exitPresenter() : enterPresenter()));
+  $('p-next').addEventListener('click', revealNext);
+  $('p-back').addEventListener('click', revealBack);
+  $('p-all').addEventListener('click', revealAll);
+  $('p-exit').addEventListener('click', exitPresenter);
+  document.addEventListener('keydown', (e) => {
+    if (!reveal.on || e.altKey || e.ctrlKey || e.metaKey) return;
+    const onButton = e.target instanceof HTMLElement && e.target.closest('button');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || ([' ', 'Enter'].includes(e.key) && !onButton)) { e.preventDefault(); revealNext(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); revealBack(); }
+  });
+  if (location.hash === '#reveal') { reveal.on = true; updatePresenter(); }
 
   const setLive = (ok) => {
     $('live').classList.toggle('off', !ok);
