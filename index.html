@@ -51,14 +51,10 @@ button{font:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;cursor:pointer;font-weight:500;transition:background-color .2s ease}
 .btn:hover{background:rgba(255,255,255,.14)}
 .btn svg{width:20px;height:20px}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end;margin-top:clamp(24px,4vw,48px);position:relative;z-index:1}
-.kicker{font-family:var(--display);font-weight:500;font-size:18px;margin:0 0 8px;opacity:.92}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(24px,4vw,48px);position:relative;z-index:1}
+.sub{font-family:var(--display);font-weight:500;font-size:clamp(20px,2.4vw,28px);margin:8px 0 0;opacity:.95}
 h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,5.6vw,64px);line-height:1.08;margin:0;text-wrap:balance}
 .stamp{margin:14px 0 0;font-size:15px;opacity:.92}
-.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:clamp(20px,3vw,32px)}
-.fig{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px}
-.fig b{display:block;font-family:var(--display);font-weight:600;font-size:clamp(28px,3.6vw,40px);line-height:1.1}
-.fig span{font-size:14px;opacity:.92}
 
 /* Podium */
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(8px,1.4vw,16px);height:clamp(260px,32vw,380px)}
@@ -123,7 +119,6 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   .podium{height:240px}
 }
 @media (max-width:600px){
-  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .item{grid-template-columns:auto minmax(0,1fr) auto;padding:12px}
   .rank{width:46px;height:46px;font-size:22px;border-radius:14px}
   .name{font-size:18px}
@@ -167,15 +162,9 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
 
     <div class="hero-grid">
       <div>
-        <p class="kicker">คะแนนกิจกรรม ZPOT</p>
-        <h1 id="headline">กำลังโหลดคะแนน…</h1>
+        <h1>คะแนนกิจกรรม ZPOT</h1>
+        <p class="sub">ลำดับคะแนน</p>
         <p class="stamp">อัปเดตล่าสุด <span id="stamp" class="num">–</span> · ดึงจากชีตใหม่ทุก 1 นาที</p>
-        <div class="figs">
-          <div class="fig"><b id="f-top" class="num">–</b><span>คะแนนรวมสูงสุด</span></div>
-          <div class="fig"><b id="f-avg" class="num">–</b><span>คะแนนรวมเฉลี่ยต่อกลุ่ม</span></div>
-          <div class="fig"><b id="f-gap" class="num">–</b><span>ห่างกัน อันดับ 1 กับสุดท้าย</span></div>
-          <div class="fig"><b id="f-n" class="num">–</b><span>กลุ่มที่แข่งขัน</span></div>
-        </div>
       </div>
       <div class="podium" id="podium" role="img" aria-label="แท่นอันดับ 3 กลุ่มแรก">
         <div class="step empty" style="height:62%"></div>
@@ -267,7 +256,6 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   };
   const num = (v) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
   const fmt = (v) => v == null ? '–' : (Number.isInteger(v) ? v.toLocaleString('th-TH') : v.toLocaleString('th-TH', { maximumFractionDigits: 1 }));
-  const joinNames = (gs) => gs.length === 1 ? `กลุ่ม ${gs[0]}` : `กลุ่ม ${gs.slice(0, -1).join(', ')} และ ${gs[gs.length - 1]}`;
 
   let prevRanks = null;   // group -> rank at the last change, to show movement
   let lastSig = '';
@@ -287,14 +275,6 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
 
     const top = rows.length ? rows[0].total : 0;
     const max = Math.max(top, 1);
-    const leaders = rows.filter((r) => r.total === top).map((r) => r.group);
-    const avg = rows.length ? rows.reduce((s, r) => s + r.total, 0) / rows.length : null;
-
-    $('headline').textContent = rows.length ? `${joinNames(leaders)} ${leaders.length > 1 ? 'นำร่วม' : 'นำ'}ที่ ${fmt(top)} คะแนน` : 'ยังไม่มีคะแนน';
-    $('f-top').textContent = rows.length ? fmt(top) : '–';
-    $('f-avg').textContent = avg == null ? '–' : fmt(Math.round(avg * 10) / 10);
-    $('f-gap').textContent = rows.length ? fmt(top - rows[rows.length - 1].total) : '–';
-    $('f-n').textContent = fmt(rows.length);
 
     // Podium: visual order 2nd · 1st · 3rd, heights by score
     const pod = $('podium');
@@ -356,7 +336,7 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
       return tr;
     }));
 
-    if (!first) $('sr').textContent = `คะแนนอัปเดตแล้ว ${rows.length ? `${joinNames(leaders)} นำที่ ${fmt(top)} คะแนน` : ''}`;
+    if (!first) $('sr').textContent = 'คะแนนอัปเดตแล้ว';
     first = false;
     return true;
   };
