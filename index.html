@@ -2,101 +2,225 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>คะแนนกิจกรรม ZPOT</title>
-<meta name="claude:search" content="กระดานคะแนนกิจกรรม ZPOT แสดงอันดับและคะแนนรวมของแต่ละกลุ่ม พร้อมคะแนนแยกประเภท: คะแนนล่าสุด ตอบคำถาม skill และโหวต แถบสีฟ้าด้านบนบอกกลุ่มที่นำ ตามด้วยแถบคะแนนเรียงอันดับและตารางคะแนน คล้าย scoreboard หรือ leaderboard ของการแข่งขัน">
+<meta name="description" content="กระดานคะแนนสดของกิจกรรม ZPOT: อันดับ คะแนนรวม และคะแนนแยกประเภทของทุกกลุ่ม อัปเดตอัตโนมัติจาก Google Sheet">
+<meta name="theme-color" content="#7C3AED">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e9f2fb);--muted:light-dark(#4a5d75,#a9bdd3);
-  --sky:light-dark(#4fb3e8,#14476e);--skyink:light-dark(#10223a,#ffffff);
-  --line:light-dark(#dde6ef,#22344a);--track:light-dark(#eef4f9,#13243a);--panel:light-dark(#f6f9fc,#0f1e31);
-  --hot:#ff7a1a;
-  --c0:light-dark(#1f6fd1,#5aa2ff);--c1:#ff7a1a;--c2:light-dark(#11968d,#3cc7bd);--c3:light-dark(#d23b72,#ff6f9f)}
+/* Design system: Vibrant & Block-based (ui-ux-pro-max) — excitement purple + action orange */
+:root{
+  color-scheme:light dark;
+  --primary:#7C3AED; --on-primary:#FFFFFF;
+  --secondary:#A78BFA; --on-secondary:#0F172A;
+  --accent:#EA580C; --on-accent:#000000;
+  --bg:light-dark(#FAF5FF,#120a22);
+  --fg:light-dark(#2E1065,#F3EEFF);
+  --card:light-dark(#FFFFFF,#1D1236);
+  --muted:light-dark(#ECEEF9,#2A1D47);
+  --muted-fg:light-dark(#475569,#C4B5FD);
+  --border:light-dark(#DDD6FE,#3B2A63);
+  --hero:light-dark(#7C3AED,#4C1D95);
+  --ok:light-dark(#047857,#34D399); --down:light-dark(#B91C1C,#F87171);
+  --c0:light-dark(#7C3AED,#A78BFA); --c1:#EA580C; --c2:light-dark(#0D9488,#2DD4BF); --c3:light-dark(#DB2777,#F472B6);
+  --r:18px;
+  --gut:max(5vw,16px);
+  --display:Kanit,"IBM Plex Sans Thai",system-ui,sans-serif;
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto}
-header.band{background:var(--sky);color:var(--skyink)}
-.kicker{font-family:Kanit,sans-serif;font-weight:500;font-size:17px;margin:0 0 6px}
-h1{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(32px,5.4vw,52px);line-height:1.1;margin:0}
-.stamp{margin:12px 0 0;font-size:15px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0;margin-top:clamp(20px,3vw,32px);border-top:2px solid currentColor}
-.fig{padding:14px 16px 4px 0}
-.fig b{display:block;font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(30px,4.4vw,44px);line-height:1.1;font-variant-numeric:tabular-nums}
-.fig span{font-size:15px}
-h2{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 6px}
-.note{color:var(--muted);margin:0 0 18px;font-size:15px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:0;margin:0 0 20px;font-size:15px;color:var(--muted)}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Hero ---------- */
+.hero{background:var(--hero);color:var(--on-primary);padding:max(16px,env(safe-area-inset-top)) max(var(--gut),env(safe-area-inset-right)) clamp(28px,4vw,56px) max(var(--gut),env(safe-area-inset-left));position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-8vw;top:-12vw;width:42vw;height:42vw;max-width:560px;max-height:560px;background:var(--secondary);opacity:.22;border-radius:40% 60% 55% 45%;pointer-events:none}
+.hero::after{content:"";position:absolute;left:-60px;bottom:-60px;width:180px;height:180px;background:var(--accent);opacity:.22;transform:rotate(18deg);border-radius:28px;pointer-events:none}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.01em;margin-right:auto}
+.brand svg{width:30px;height:30px;flex:none}
+.live{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:500}
+.live i{width:9px;height:9px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 0 rgba(74,222,128,.7)}
+.live.off i{background:#FCA5A5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;cursor:pointer;font-weight:500;transition:background-color .2s ease}
+.btn:hover{background:rgba(255,255,255,.14)}
+.btn svg{width:20px;height:20px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end;margin-top:clamp(24px,4vw,48px);position:relative;z-index:1}
+.kicker{font-family:var(--display);font-weight:500;font-size:18px;margin:0 0 8px;opacity:.92}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,5.6vw,64px);line-height:1.08;margin:0;text-wrap:balance}
+.stamp{margin:14px 0 0;font-size:15px;opacity:.92}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:clamp(20px,3vw,32px)}
+.fig{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px}
+.fig b{display:block;font-family:var(--display);font-weight:600;font-size:clamp(28px,3.6vw,40px);line-height:1.1}
+.fig span{font-size:14px;opacity:.92}
+
+/* Podium */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(8px,1.4vw,16px);height:clamp(260px,32vw,380px)}
+.step{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;border-radius:var(--r) var(--r) 6px 6px;padding:14px 8px 16px;min-height:120px;box-shadow:0 10px 0 rgba(0,0,0,.16)}
+.step .pos{font-family:var(--display);font-weight:700;font-size:clamp(36px,5vw,60px);line-height:1}
+.step .who{font-family:var(--display);font-weight:600;font-size:clamp(17px,2vw,22px);margin-top:6px}
+.step .pts{font-family:var(--display);font-weight:600;font-size:clamp(15px,1.7vw,19px);margin-top:2px;opacity:.9}
+.step svg{width:34px;height:34px;margin-bottom:6px}
+.s1{background:var(--accent);color:var(--on-accent)}
+.s2{background:#FFFFFF;color:#4C1D95}
+.s3{background:var(--secondary);color:var(--on-secondary)}
+.step.empty{background:rgba(255,255,255,.1);box-shadow:none;color:transparent}
+
+/* ---------- Sections ---------- */
+.sec{padding:clamp(32px,5vw,64px) max(var(--gut),env(safe-area-inset-right)) 0 max(var(--gut),env(safe-area-inset-left))}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(26px,3.2vw,36px);line-height:1.15;margin:0}
+.note{color:var(--muted-fg);margin:4px 0 0;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:0;font-size:15px;color:var(--muted-fg)}
 .legend li{display:flex;align-items:center;gap:8px}
-.sw{width:12px;height:12px;border-radius:3px;flex:none}
-.board{display:grid;gap:12px}
-.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border-radius:14px}
-.row.lead{outline:2px solid var(--hot);outline-offset:-2px}
-.rank{font-family:Kanit,sans-serif;font-weight:600;font-size:26px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--track);font-variant-numeric:tabular-nums}
-.row.lead .rank{background:var(--hot);color:#fff}
-.name{font-family:Kanit,sans-serif;font-weight:500;font-size:20px;margin:0 0 6px}
-.bar{display:flex;height:16px;border-radius:8px;background:var(--track);overflow:hidden}
-.bar i{display:block;height:100%}
-.total{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(26px,4vw,34px);font-variant-numeric:tabular-nums;text-align:right;line-height:1}
-.total small{display:block;font-family:Sarabun,sans-serif;font-weight:400;font-size:13px;color:var(--muted);margin-top:4px}
+.sw{width:14px;height:14px;border-radius:4px;flex:none}
+
+.list{display:grid;gap:10px;list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(10px,2vw,20px);background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px clamp(14px,2vw,22px)}
+.item.lead{border:2px solid var(--accent)}
+.rank{font-family:var(--display);font-weight:700;font-size:26px;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--muted);color:var(--fg)}
+.item.lead .rank{background:var(--accent);color:var(--on-accent)}
+.mid{display:grid;gap:8px}
+.name{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--display);font-weight:600;font-size:21px;line-height:1.2}
+.move{display:inline-flex;align-items:center;gap:2px;font-family:"IBM Plex Sans Thai",sans-serif;font-size:14px;font-weight:600;padding:2px 8px;border-radius:999px}
+.move svg{width:14px;height:14px}
+.move.up{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.move.down{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+.track{height:18px;border-radius:9px;background:var(--muted);overflow:hidden}
+.fill{display:flex;height:100%;transform-origin:left center}
+.fill i{display:block;height:100%}
+.fill i+i{box-shadow:inset 2px 0 0 var(--card)}
+.total{font-family:var(--display);font-weight:700;font-size:clamp(28px,3.6vw,40px);line-height:1;text-align:right}
+.total small{display:block;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;font-size:13px;color:var(--muted-fg);margin-top:4px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
 .scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th{font-weight:600;font-size:14px;color:var(--muted);text-align:right;padding:10px 12px;border-bottom:2px solid var(--line);white-space:nowrap}
-td{padding:12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{font-weight:600;font-size:14px;color:var(--muted-fg);text-align:right;padding:14px 16px;background:var(--muted);white-space:nowrap}
+td{padding:14px 16px;border-top:1px solid var(--border);text-align:right;white-space:nowrap;font-size:16px}
 th:first-child,td:first-child{text-align:left}
-td:last-child{font-weight:600}
-td.empty{color:var(--muted)}
-footer.band{padding-top:0;color:var(--muted);font-size:14px}
-@media(max-width:600px){
-  .row{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:10px 12px}
-  .rank{width:44px;height:44px;font-size:22px}
-  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}
+td:first-child{font-family:var(--display);font-weight:600}
+td:last-child{font-family:var(--display);font-weight:700;font-size:18px}
+td.empty{color:var(--muted-fg)}
+th .sw{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:1px}
+
+.err{display:none;margin:16px 0 0;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down);font-weight:500}
+.err.show{display:block}
+footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bottom));color:var(--muted-fg);font-size:14px}
+
+/* skeleton while first load */
+.sk .item,.sk .step{animation:none}
+.ghost{background:var(--muted);border-radius:var(--r);height:84px}
+
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:minmax(0,1fr)}
+  .podium{height:240px}
+}
+@media (max-width:600px){
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .item{grid-template-columns:auto minmax(0,1fr) auto;padding:12px}
+  .rank{width:46px;height:46px;font-size:22px;border-radius:14px}
+  .name{font-size:18px}
+  .step svg{width:26px;height:26px}
+  table{font-size:13px}
+  .stack thead{display:none}.stack tr{display:grid;padding:12px 16px;border-top:1px solid var(--border)}
+  .stack td,.stack td:last-child{display:flow-root;border:0;padding:3px 0;padding-inline-start:8rem;text-align:start;font-size:16px}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5rem;margin-inline-start:-8rem;white-space:normal;color:var(--muted-fg);font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;font-size:14px}
+  .stack td:empty{display:none}
+}
+/* projector / big screens */
+@media (min-width:1600px){
+  body{font-size:18px}
+  .wrap{max-width:1500px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .live:not(.off) i{animation:pulse 2s ease-out infinite}
+  .grow{animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
+  .rise{animation:rise .45s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}80%,100%{box-shadow:0 0 0 10px rgba(74,222,128,0)}}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
 }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="band">
+<header class="hero">
   <div class="wrap">
-    <p class="kicker">คะแนนกิจกรรม ZPOT</p>
-    <h1 id="headline">กระดานคะแนน</h1>
-    <p class="stamp">ดึงคะแนนจากชีตล่าสุด <span id="stamp">กำลังโหลด…</span> · อัปเดตเองทุก 1 นาที</p>
-    <p class="stamp" id="err" hidden>โหลดคะแนนจาก Google Sheet ไม่สำเร็จ จะลองใหม่อัตโนมัติ</p>
-    <div class="figs">
-      <div class="fig"><b id="f-top">–</b><span>คะแนนรวมสูงสุด</span></div>
-      <div class="fig"><b id="f-avg">–</b><span>คะแนนรวมเฉลี่ยต่อกลุ่ม</span></div>
-      <div class="fig"><b id="f-gap">–</b><span>ระยะห่าง อันดับ 1 กับอันดับสุดท้าย</span></div>
-      <div class="fig"><b id="f-n">–</b><span>กลุ่มที่แข่งขัน</span></div>
+    <div class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        ZPOT
+      </div>
+      <span class="live" id="live"><i aria-hidden="true"></i><span id="live-t">กำลังเชื่อมต่อ…</span></span>
+      <button class="btn" id="fs" type="button" aria-label="แสดงเต็มจอ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        <span>เต็มจอ</span>
+      </button>
     </div>
+
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">คะแนนกิจกรรม ZPOT</p>
+        <h1 id="headline">กำลังโหลดคะแนน…</h1>
+        <p class="stamp">อัปเดตล่าสุด <span id="stamp" class="num">–</span> · ดึงจากชีตใหม่ทุก 1 นาที</p>
+        <div class="figs">
+          <div class="fig"><b id="f-top" class="num">–</b><span>คะแนนรวมสูงสุด</span></div>
+          <div class="fig"><b id="f-avg" class="num">–</b><span>คะแนนรวมเฉลี่ยต่อกลุ่ม</span></div>
+          <div class="fig"><b id="f-gap" class="num">–</b><span>ห่างกัน อันดับ 1 กับสุดท้าย</span></div>
+          <div class="fig"><b id="f-n" class="num">–</b><span>กลุ่มที่แข่งขัน</span></div>
+        </div>
+      </div>
+      <div class="podium" id="podium" role="img" aria-label="แท่นอันดับ 3 กลุ่มแรก">
+        <div class="step empty" style="height:62%"></div>
+        <div class="step empty" style="height:100%"></div>
+        <div class="step empty" style="height:46%"></div>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert">โหลดคะแนนจาก Google Sheet ไม่สำเร็จ — กำลังลองใหม่อัตโนมัติ</p>
   </div>
 </header>
 
 <main>
-  <section class="band" id="ranking">
+  <section class="sec" id="ranking" aria-labelledby="h-rank">
     <div class="wrap">
-      <h2>อันดับคะแนนรวม</h2>
-      <p class="note">คะแนนรวม = คะแนนล่าสุด + ตอบคำถาม + skill + โหวต ช่องที่ยังไม่มีคะแนนนับเป็น 0</p>
-      <ul class="legend">
-        <li><span class="sw" style="background:var(--c0)"></span>คะแนนล่าสุด</li>
-        <li><span class="sw" style="background:var(--c1)"></span>ตอบคำถาม</li>
-        <li><span class="sw" style="background:var(--c2)"></span>skill</li>
-        <li><span class="sw" style="background:var(--c3)"></span>โหวต</li>
-      </ul>
-      <div class="board" id="board"></div>
+      <div class="sec-head">
+        <div>
+          <h2 id="h-rank">อันดับทั้งหมด</h2>
+          <p class="note">คะแนนรวม = คะแนนล่าสุด + ตอบคำถาม + skill + โหวต ช่องที่ยังว่างนับเป็น 0</p>
+        </div>
+        <ul class="legend" aria-label="ประเภทคะแนน">
+          <li><span class="sw" style="background:var(--c0)"></span>คะแนนล่าสุด</li>
+          <li><span class="sw" style="background:var(--c1)"></span>ตอบคำถาม</li>
+          <li><span class="sw" style="background:var(--c2)"></span>skill</li>
+          <li><span class="sw" style="background:var(--c3)"></span>โหวต</li>
+        </ul>
+      </div>
+      <ol class="list" id="board" aria-live="off">
+        <li class="ghost"></li><li class="ghost"></li><li class="ghost"></li>
+      </ol>
     </div>
   </section>
 
-  <section class="band" id="table" style="padding-top:0">
+  <section class="sec" id="breakdown" aria-labelledby="h-table">
     <div class="wrap">
-      <h2>คะแนนแยกประเภท</h2>
-      <div class="scroll">
-        <table class="stack">
-          <thead><tr><th>กลุ่ม</th><th>คะแนนล่าสุด</th><th>ตอบคำถาม</th><th>skill</th><th>โหวต</th><th>คะแนนรวม</th></tr></thead>
+      <div class="sec-head"><h2 id="h-table">คะแนนแยกประเภท</h2></div>
+      <div class="card scroll">
+        <table class="stack num">
+          <thead><tr>
+            <th>กลุ่ม</th>
+            <th><span class="sw" style="background:var(--c0)"></span>คะแนนล่าสุด</th>
+            <th><span class="sw" style="background:var(--c1)"></span>ตอบคำถาม</th>
+            <th><span class="sw" style="background:var(--c2)"></span>skill</th>
+            <th><span class="sw" style="background:var(--c3)"></span>โหวต</th>
+            <th>คะแนนรวม</th>
+          </tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -104,18 +228,24 @@ footer.band{padding-top:0;color:var(--muted);font-size:14px}
   </section>
 </main>
 
-<footer class="band">
+<footer>
   <div class="wrap">คะแนนดึงสดจาก Google Sheet "คะแนนกิจกรรม ZPOT"</div>
+  <p id="sr" role="status" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
 </footer>
 
 <script>
 {
-  // Live: reads Sheet1 of the Google Sheet (shared as "anyone with the link") every time the page opens, then every minute.
+  // Live: reads Sheet1 of the Google Sheet (shared as "anyone with the link") on open, every minute, and when the tab comes back.
   const SHEET_ID = '1koLM61IXQErV0I4ORppW60VC6mGhIHSm-nsET-YMqCQ';
   const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
   const COLS = { group: 'กลุ่ม', latest: 'คะแนนล่าสุด', quiz: 'คะแนนตอบคำถาม', skill: 'คะแนนskill', vote: 'คะแนนโหวต' };
   const PARTS = ['latest', 'quiz', 'skill', 'vote'];
   const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const svgUse = (paths) => { const ns = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.4'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); for (const d of paths) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); s.append(p); } return s; };
+  const ICON_UP = ['M12 19V5', 'M5 12l7-7 7 7'];
+  const ICON_DOWN = ['M12 5v14', 'M19 12l-7 7-7-7'];
+  const ICON_CROWN = ['M2 18h20', 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z'];
 
   const parseCSV = (text) => {
     const out = []; let row = [], cell = '', q = false;
@@ -137,71 +267,110 @@ footer.band{padding-top:0;color:var(--muted);font-size:14px}
   };
   const num = (v) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
   const fmt = (v) => v == null ? '–' : (Number.isInteger(v) ? v.toLocaleString('th-TH') : v.toLocaleString('th-TH', { maximumFractionDigits: 1 }));
+  const joinNames = (gs) => gs.length === 1 ? `กลุ่ม ${gs[0]}` : `กลุ่ม ${gs.slice(0, -1).join(', ')} และ ${gs[gs.length - 1]}`;
+
+  let prevRanks = null;   // group -> rank at the last change, to show movement
+  let lastSig = '';
+  let first = true;
 
   const render = (groups) => {
     const rows = groups.map((g) => ({ ...g, total: PARTS.reduce((s, p) => s + (g[p] ?? 0), 0) }))
       .sort((a, b) => b.total - a.total || String(a.group).localeCompare(String(b.group), 'th', { numeric: true }));
     rows.forEach((r, i) => { r.rank = i > 0 && r.total === rows[i - 1].total ? rows[i - 1].rank : i + 1; });
 
+    const sig = JSON.stringify(rows.map((r) => [r.group, ...PARTS.map((p) => r[p])]));
+    if (sig === lastSig) return false;
+    const moved = new Map();
+    if (prevRanks) for (const r of rows) { const before = prevRanks.get(r.group); if (before != null && before !== r.rank) moved.set(r.group, before - r.rank); }
+    prevRanks = new Map(rows.map((r) => [r.group, r.rank]));
+    lastSig = sig;
+
     const top = rows.length ? rows[0].total : 0;
     const max = Math.max(top, 1);
     const leaders = rows.filter((r) => r.total === top).map((r) => r.group);
-    const names = leaders.length === 1 ? `กลุ่ม ${leaders[0]}` : `กลุ่ม ${leaders.slice(0, -1).join(', ')} และ ${leaders[leaders.length - 1]}`;
     const avg = rows.length ? rows.reduce((s, r) => s + r.total, 0) / rows.length : null;
 
-    $('headline').textContent = rows.length ? `${names} ${leaders.length > 1 ? 'นำร่วม' : 'นำ'}ที่ ${fmt(top)} คะแนน` : 'ยังไม่มีคะแนน';
+    $('headline').textContent = rows.length ? `${joinNames(leaders)} ${leaders.length > 1 ? 'นำร่วม' : 'นำ'}ที่ ${fmt(top)} คะแนน` : 'ยังไม่มีคะแนน';
     $('f-top').textContent = rows.length ? fmt(top) : '–';
     $('f-avg').textContent = avg == null ? '–' : fmt(Math.round(avg * 10) / 10);
     $('f-gap').textContent = rows.length ? fmt(top - rows[rows.length - 1].total) : '–';
     $('f-n').textContent = fmt(rows.length);
 
-    $('board').replaceChildren(...rows.map((r) => {
-      const row = document.createElement('div');
-      row.className = 'row' + (r.rank === 1 ? ' lead' : '');
-      const rank = document.createElement('div');
-      rank.className = 'rank';
-      rank.textContent = r.rank;
+    // Podium: visual order 2nd · 1st · 3rd, heights by score
+    const pod = $('podium');
+    const slots = [rows[1], rows[0], rows[2]];
+    const cls = ['s2', 's1', 's3'];
+    pod.replaceChildren(...slots.map((r, k) => {
+      if (!r) { const e = el('div', 'step empty'); e.style.height = ['62%', '100%', '46%'][k]; return e; }
+      const s = el('div', `step ${cls[k]}${first ? ' rise' : ''}`);
+      s.style.height = `${Math.round(45 + 55 * (r.total / max))}%`;
+      if (first) s.style.animationDelay = `${[120, 0, 240][k]}ms`;
+      if (r.rank === 1) s.append(svgUse(ICON_CROWN));
+      s.append(el('div', 'pos num', r.rank), el('div', 'who', `กลุ่ม ${r.group}`), el('div', 'pts num', `${fmt(r.total)} คะแนน`));
+      return s;
+    }));
+    pod.setAttribute('aria-label', 'แท่นอันดับ: ' + rows.slice(0, 3).map((r) => `อันดับ ${r.rank} กลุ่ม ${r.group} ${fmt(r.total)} คะแนน`).join(', '));
+
+    // Full ranking
+    $('board').replaceChildren(...rows.map((r, i) => {
+      const li = el('li', 'item' + (r.rank === 1 ? ' lead' : '') + (first ? ' rise' : ''));
+      if (first) li.style.animationDelay = `${i * 60}ms`;
+      const rank = el('div', 'rank num', r.rank);
       rank.setAttribute('aria-label', `อันดับ ${r.rank}`);
-      const mid = document.createElement('div');
-      const nm = document.createElement('p');
-      nm.className = 'name';
-      nm.textContent = `กลุ่ม ${r.group}`;
-      const bar = document.createElement('div');
-      bar.className = 'bar';
-      bar.setAttribute('role', 'img');
-      bar.setAttribute('aria-label', `กลุ่ม ${r.group} รวม ${fmt(r.total)} คะแนน`);
+      const mid = el('div', 'mid');
+      const name = el('div', 'name', `กลุ่ม ${r.group}`);
+      const d = moved.get(r.group);
+      if (d) {
+        const m = el('span', 'move ' + (d > 0 ? 'up' : 'down'));
+        m.append(svgUse(d > 0 ? ICON_UP : ICON_DOWN), document.createTextNode(`${d > 0 ? 'ขึ้น' : 'ลง'} ${Math.abs(d)}`));
+        name.append(m);
+      }
+      const track = el('div', 'track');
+      track.setAttribute('role', 'img');
+      track.setAttribute('aria-label', `กลุ่ม ${r.group}: ` + PARTS.map((p, k) => `${['คะแนนล่าสุด', 'ตอบคำถาม', 'skill', 'โหวต'][k]} ${fmt(r[p])}`).join(', '));
+      const fill = el('div', 'fill' + (first ? ' grow' : ''));
+      if (first) fill.style.animationDelay = `${150 + i * 60}ms`;
+      fill.style.width = `${(r.total / max) * 100}%`;
       PARTS.forEach((p, k) => {
         if (!(r[p] > 0)) return;
-        const seg = document.createElement('i');
-        seg.style.width = (r[p] / max * 100) + '%';
+        const seg = el('i');
+        seg.style.flex = `${r[p]} 0 0`;
         seg.style.background = `var(--c${k})`;
-        bar.append(seg);
+        fill.append(seg);
       });
-      mid.append(nm, bar);
-      const tot = document.createElement('div');
-      tot.className = 'total';
-      tot.textContent = fmt(r.total);
-      const sm = document.createElement('small');
-      sm.textContent = 'คะแนน';
-      tot.append(sm);
-      row.append(rank, mid, tot);
-      return row;
+      track.append(fill);
+      mid.append(name, track);
+      const tot = el('div', 'total num', fmt(r.total));
+      tot.append(el('small', null, 'คะแนน'));
+      li.append(rank, mid, tot);
+      return li;
     }));
 
+    // Breakdown table
     $('rows').replaceChildren(...rows.map((r) => {
-      const tr = document.createElement('tr');
-      const cells = [`กลุ่ม ${r.group}`, ...PARTS.map((p) => r[p]), r.total];
-      cells.forEach((v, i) => {
-        const td = document.createElement('td');
-        td.textContent = i === 0 ? v : fmt(v);
-        if (i > 0 && v == null) td.className = 'empty';
+      const tr = el('tr');
+      [`กลุ่ม ${r.group}`, ...PARTS.map((p) => r[p]), r.total].forEach((v, i) => {
+        const td = el('td', i > 0 && v == null ? 'empty' : '', i === 0 ? v : fmt(v));
         tr.append(td);
       });
       return tr;
     }));
+
+    if (!first) $('sr').textContent = `คะแนนอัปเดตแล้ว ${rows.length ? `${joinNames(leaders)} นำที่ ${fmt(top)} คะแนน` : ''}`;
+    first = false;
+    return true;
   };
 
+  const setLive = (ok) => {
+    $('live').classList.toggle('off', !ok);
+    $('live-t').textContent = ok ? 'สด' : 'ออฟไลน์';
+    $('err').classList.toggle('show', !ok);
+  };
+
+  let busy = false;
   const load = async () => {
+    if (busy) return;
+    busy = true;
     try {
       const res = await fetch(CSV_URL + '&t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -218,12 +387,29 @@ footer.band{padding-top:0;color:var(--muted);font-size:14px}
       });
       render(groups);
       const now = new Date();
-      $('stamp').textContent = `${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} เวลา ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
-      $('err').hidden = true;
+      $('stamp').textContent = `${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+      setLive(true);
     } catch (e) {
-      $('err').hidden = false;
+      setLive(false);
+    } finally {
+      busy = false;
     }
   };
+
+  // Fullscreen for projector use
+  const fsBtn = $('fs');
+  if (!document.fullscreenEnabled) fsBtn.hidden = true;
+  fsBtn.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (e) { /* refused: stay as is */ }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    const on = !!document.fullscreenElement;
+    fsBtn.setAttribute('aria-label', on ? 'ออกจากเต็มจอ' : 'แสดงเต็มจอ');
+    fsBtn.querySelector('span').textContent = on ? 'ออกจากเต็มจอ' : 'เต็มจอ';
+  });
 
   load();
   setInterval(load, 60000);
