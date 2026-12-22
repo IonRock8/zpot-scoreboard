@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คะแนนกิจกรรม ZPOT</title>
+<meta name="claude:search" content="กระดานคะแนนกิจกรรม ZPOT แสดงอันดับและคะแนนรวมของแต่ละกลุ่ม พร้อมคะแนนแยกประเภท: คะแนนล่าสุด ตอบคำถาม skill และโหวต แถบสีฟ้าด้านบนบอกกลุ่มที่นำ ตามด้วยแถบคะแนนเรียงอันดับและตารางคะแนน คล้าย scoreboard หรือ leaderboard ของการแข่งขัน">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e9f2fb);--muted:light-dark(#4a5d75,#a9bdd3);
+  --sky:light-dark(#4fb3e8,#14476e);--skyink:light-dark(#10223a,#ffffff);
+  --line:light-dark(#dde6ef,#22344a);--track:light-dark(#eef4f9,#13243a);--panel:light-dark(#f6f9fc,#0f1e31);
+  --hot:#ff7a1a;
+  --c0:light-dark(#1f6fd1,#5aa2ff);--c1:#ff7a1a;--c2:light-dark(#11968d,#3cc7bd);--c3:light-dark(#d23b72,#ff6f9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--sky);color:var(--skyink)}
+.kicker{font-family:Kanit,sans-serif;font-weight:500;font-size:17px;margin:0 0 6px}
+h1{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(32px,5.4vw,52px);line-height:1.1;margin:0}
+.stamp{margin:12px 0 0;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0;margin-top:clamp(20px,3vw,32px);border-top:2px solid currentColor}
+.fig{padding:14px 16px 4px 0}
+.fig b{display:block;font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(30px,4.4vw,44px);line-height:1.1;font-variant-numeric:tabular-nums}
+.fig span{font-size:15px}
+h2{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 6px}
+.note{color:var(--muted);margin:0 0 18px;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:0;margin:0 0 20px;font-size:15px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:8px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.board{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border-radius:14px}
+.row.lead{outline:2px solid var(--hot);outline-offset:-2px}
+.rank{font-family:Kanit,sans-serif;font-weight:600;font-size:26px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--track);font-variant-numeric:tabular-nums}
+.row.lead .rank{background:var(--hot);color:#fff}
+.name{font-family:Kanit,sans-serif;font-weight:500;font-size:20px;margin:0 0 6px}
+.bar{display:flex;height:16px;border-radius:8px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%}
+.total{font-family:Kanit,sans-serif;font-weight:600;font-size:clamp(26px,4vw,34px);font-variant-numeric:tabular-nums;text-align:right;line-height:1}
+.total small{display:block;font-family:Sarabun,sans-serif;font-weight:400;font-size:13px;color:var(--muted);margin-top:4px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:600;font-size:14px;color:var(--muted);text-align:right;padding:10px 12px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td:last-child{font-weight:600}
+td.empty{color:var(--muted)}
+footer.band{padding-top:0;color:var(--muted);font-size:14px}
+@media(max-width:600px){
+  .row{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:10px 12px}
+  .rank{width:44px;height:44px;font-size:22px}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">คะแนนกิจกรรม ZPOT</p>
+    <h1 id="headline">กระดานคะแนน</h1>
+    <p class="stamp">ดึงคะแนนจากชีตล่าสุด <span id="stamp">กำลังโหลด…</span> · อัปเดตเองทุก 1 นาที</p>
+    <p class="stamp" id="err" hidden>โหลดคะแนนจาก Google Sheet ไม่สำเร็จ จะลองใหม่อัตโนมัติ</p>
+    <div class="figs">
+      <div class="fig"><b id="f-top">–</b><span>คะแนนรวมสูงสุด</span></div>
+      <div class="fig"><b id="f-avg">–</b><span>คะแนนรวมเฉลี่ยต่อกลุ่ม</span></div>
+      <div class="fig"><b id="f-gap">–</b><span>ระยะห่าง อันดับ 1 กับอันดับสุดท้าย</span></div>
+      <div class="fig"><b id="f-n">–</b><span>กลุ่มที่แข่งขัน</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band" id="ranking">
+    <div class="wrap">
+      <h2>อันดับคะแนนรวม</h2>
+      <p class="note">คะแนนรวม = คะแนนล่าสุด + ตอบคำถาม + skill + โหวต ช่องที่ยังไม่มีคะแนนนับเป็น 0</p>
+      <ul class="legend">
+        <li><span class="sw" style="background:var(--c0)"></span>คะแนนล่าสุด</li>
+        <li><span class="sw" style="background:var(--c1)"></span>ตอบคำถาม</li>
+        <li><span class="sw" style="background:var(--c2)"></span>skill</li>
+        <li><span class="sw" style="background:var(--c3)"></span>โหวต</li>
+      </ul>
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <section class="band" id="table" style="padding-top:0">
+    <div class="wrap">
+      <h2>คะแนนแยกประเภท</h2>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>กลุ่ม</th><th>คะแนนล่าสุด</th><th>ตอบคำถาม</th><th>skill</th><th>โหวต</th><th>คะแนนรวม</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <div class="wrap">คะแนนดึงสดจาก Google Sheet "คะแนนกิจกรรม ZPOT"</div>
+</footer>
+
+<script>
+{
+  // Live: reads Sheet1 of the Google Sheet (shared as "anyone with the link") every time the page opens, then every minute.
+  const SHEET_ID = '1koLM61IXQErV0I4ORppW60VC6mGhIHSm-nsET-YMqCQ';
+  const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
+  const COLS = { group: 'กลุ่ม', latest: 'คะแนนล่าสุด', quiz: 'คะแนนตอบคำถาม', skill: 'คะแนนskill', vote: 'คะแนนโหวต' };
+  const PARTS = ['latest', 'quiz', 'skill', 'vote'];
+  const $ = (id) => document.getElementById(id);
+
+  const parseCSV = (text) => {
+    const out = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); out.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); out.push(row); }
+    return out;
+  };
+  const num = (v) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
+  const fmt = (v) => v == null ? '–' : (Number.isInteger(v) ? v.toLocaleString('th-TH') : v.toLocaleString('th-TH', { maximumFractionDigits: 1 }));
+
+  const render = (groups) => {
+    const rows = groups.map((g) => ({ ...g, total: PARTS.reduce((s, p) => s + (g[p] ?? 0), 0) }))
+      .sort((a, b) => b.total - a.total || String(a.group).localeCompare(String(b.group), 'th', { numeric: true }));
+    rows.forEach((r, i) => { r.rank = i > 0 && r.total === rows[i - 1].total ? rows[i - 1].rank : i + 1; });
+
+    const top = rows.length ? rows[0].total : 0;
+    const max = Math.max(top, 1);
+    const leaders = rows.filter((r) => r.total === top).map((r) => r.group);
+    const names = leaders.length === 1 ? `กลุ่ม ${leaders[0]}` : `กลุ่ม ${leaders.slice(0, -1).join(', ')} และ ${leaders[leaders.length - 1]}`;
+    const avg = rows.length ? rows.reduce((s, r) => s + r.total, 0) / rows.length : null;
+
+    $('headline').textContent = rows.length ? `${names} ${leaders.length > 1 ? 'นำร่วม' : 'นำ'}ที่ ${fmt(top)} คะแนน` : 'ยังไม่มีคะแนน';
+    $('f-top').textContent = rows.length ? fmt(top) : '–';
+    $('f-avg').textContent = avg == null ? '–' : fmt(Math.round(avg * 10) / 10);
+    $('f-gap').textContent = rows.length ? fmt(top - rows[rows.length - 1].total) : '–';
+    $('f-n').textContent = fmt(rows.length);
+
+    $('board').replaceChildren(...rows.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'row' + (r.rank === 1 ? ' lead' : '');
+      const rank = document.createElement('div');
+      rank.className = 'rank';
+      rank.textContent = r.rank;
+      rank.setAttribute('aria-label', `อันดับ ${r.rank}`);
+      const mid = document.createElement('div');
+      const nm = document.createElement('p');
+      nm.className = 'name';
+      nm.textContent = `กลุ่ม ${r.group}`;
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', `กลุ่ม ${r.group} รวม ${fmt(r.total)} คะแนน`);
+      PARTS.forEach((p, k) => {
+        if (!(r[p] > 0)) return;
+        const seg = document.createElement('i');
+        seg.style.width = (r[p] / max * 100) + '%';
+        seg.style.background = `var(--c${k})`;
+        bar.append(seg);
+      });
+      mid.append(nm, bar);
+      const tot = document.createElement('div');
+      tot.className = 'total';
+      tot.textContent = fmt(r.total);
+      const sm = document.createElement('small');
+      sm.textContent = 'คะแนน';
+      tot.append(sm);
+      row.append(rank, mid, tot);
+      return row;
+    }));
+
+    $('rows').replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const cells = [`กลุ่ม ${r.group}`, ...PARTS.map((p) => r[p]), r.total];
+      cells.forEach((v, i) => {
+        const td = document.createElement('td');
+        td.textContent = i === 0 ? v : fmt(v);
+        if (i > 0 && v == null) td.className = 'empty';
+        tr.append(td);
+      });
+      return tr;
+    }));
+  };
+
+  const load = async () => {
+    try {
+      const res = await fetch(CSV_URL + '&t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (/^\s*</.test(text)) throw new Error('sheet is not shared publicly');
+      const [head = [], ...body] = parseCSV(text);
+      const idx = {};
+      for (const [k, name] of Object.entries(COLS)) idx[k] = head.findIndex((h) => h.trim() === name);
+      if (idx.group < 0) throw new Error('column กลุ่ม not found');
+      const groups = body.filter((r) => (r[idx.group] ?? '').trim() !== '').map((r) => {
+        const g = { group: r[idx.group].trim() };
+        PARTS.forEach((p) => { g[p] = idx[p] >= 0 ? num(r[idx[p]]) : null; });
+        return g;
+      });
+      render(groups);
+      const now = new Date();
+      $('stamp').textContent = `${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} เวลา ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+      $('err').hidden = true;
+    } catch (e) {
+      $('err').hidden = false;
+    }
+  };
+
+  load();
+  setInterval(load, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}
+</script>
+</body>
+</html>
