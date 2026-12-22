@@ -89,10 +89,14 @@ h2{font-family:var(--display);font-weight:700;font-size:clamp(26px,3.2vw,36px);l
 .move.up{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .move.down{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
 .track{height:18px;border-radius:9px;background:var(--muted);overflow:hidden}
-.fill{display:flex;height:100%;transform-origin:left center}
+.fill{display:flex;width:100%;height:100%;transform-origin:left center;transform:scaleX(0)}
 .fill i{display:block;height:100%}
 .fill i+i{box-shadow:inset 2px 0 0 var(--card)}
-.total{font-family:var(--display);font-weight:700;font-size:clamp(28px,3.6vw,40px);line-height:1;text-align:right}
+.total{position:relative;font-family:var(--display);font-weight:700;font-size:clamp(28px,3.6vw,40px);line-height:1;text-align:right;min-width:2.4ch}
+.item{position:relative}
+.pop{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-60%);font-family:var(--display);font-weight:700;font-size:clamp(15px,1.6vw,18px);line-height:1;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.pop.up{background:var(--ok);color:#fff}
+.pop.down{background:var(--down);color:#fff}
 .total small{display:block;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;font-size:13px;color:var(--muted-fg);margin-top:4px}
 
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
@@ -136,10 +140,13 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
 }
 @media (prefers-reduced-motion:no-preference){
   .live:not(.off) i{animation:pulse 2s ease-out infinite}
-  .grow{animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
+  .fill{transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+  .step{transition:height .6s cubic-bezier(.2,.8,.2,1)}
+  .pop:not([hidden]){animation:pop .5s cubic-bezier(.34,1.56,.64,1) both, fadeout .6s ease-in 5.4s forwards}
   .rise{animation:rise .45s cubic-bezier(.34,1.56,.64,1) both}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}80%,100%{box-shadow:0 0 0 10px rgba(74,222,128,0)}}
-  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes pop{from{opacity:0;transform:translateY(-60%) scale(.5)}to{opacity:1;transform:translateY(-60%) scale(1)}}
+  @keyframes fadeout{to{opacity:0}}
   @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
 }
 </style>
@@ -164,7 +171,7 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
       <div>
         <h1>คะแนนกิจกรรม ZPOT</h1>
         <p class="sub">ลำดับคะแนน</p>
-        <p class="stamp">อัปเดตล่าสุด <span id="stamp" class="num">–</span> · ดึงจากชีตใหม่ทุก 1 นาที</p>
+        <p class="stamp">อัปเดตล่าสุด <span id="stamp" class="num">–</span> · ดึงจากชีตใหม่ทุก 15 วินาที</p>
       </div>
       <div class="podium" id="podium" role="img" aria-label="แท่นอันดับ 3 กลุ่มแรก">
         <div class="step empty" style="height:62%"></div>
@@ -224,7 +231,7 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
 
 <script>
 {
-  // Live: reads Sheet1 of the Google Sheet (shared as "anyone with the link") on open, every minute, and when the tab comes back.
+  // Live: reads Sheet1 of the Google Sheet (shared as "anyone with the link") on open, every 15 seconds, and when the tab comes back.
   const SHEET_ID = '1koLM61IXQErV0I4ORppW60VC6mGhIHSm-nsET-YMqCQ';
   const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
   const COLS = { group: 'กลุ่ม', latest: 'คะแนนล่าสุด', quiz: 'คะแนนตอบคำถาม', skill: 'คะแนนskill', vote: 'คะแนนโหวต' };
@@ -257,9 +264,51 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   const num = (v) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
   const fmt = (v) => v == null ? '–' : (Number.isInteger(v) ? v.toLocaleString('th-TH') : v.toLocaleString('th-TH', { maximumFractionDigits: 1 }));
 
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const EASE = 'cubic-bezier(.2,.8,.2,1)';
+  const PART_NAMES = ['คะแนนล่าสุด', 'ตอบคำถาม', 'skill', 'โหวต'];
+
   let prevRanks = null;   // group -> rank at the last change, to show movement
   let lastSig = '';
   let first = true;
+  const rowEls = new Map();      // group -> row parts, kept between refreshes so rows can move
+  const podiumWho = ['', '', ''];
+
+  // Count a number up (or down) to its new value
+  const countTo = (node, from, to, delay = 0) => {
+    if (reduce.matches || from === to || from == null) { node.textContent = fmt(to); return; }
+    const dur = 900, start = performance.now() + delay, isInt = Number.isInteger(to) && Number.isInteger(from);
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / dur));
+      const v = from + (to - from) * (1 - (1 - t) ** 3);
+      node.textContent = fmt(isInt ? Math.round(v) : Math.round(v * 10) / 10);
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    node.textContent = fmt(from);
+    requestAnimationFrame(tick);
+  };
+
+  const makeRow = (group) => {
+    const li = el('li', 'item');
+    const rank = el('div', 'rank num');
+    const mid = el('div', 'mid');
+    const name = el('div', 'name');
+    const move = el('span', 'move');
+    move.hidden = true;
+    name.append(el('span', null, `กลุ่ม ${group}`), move);
+    const track = el('div', 'track');
+    track.setAttribute('role', 'img');
+    const fill = el('div', 'fill');
+    track.append(fill);
+    mid.append(name, track);
+    const total = el('div', 'total');
+    const pop = el('span', 'pop num');
+    pop.hidden = true;
+    const tot = el('span', 'num');
+    total.append(pop, tot, el('small', null, 'คะแนน'));
+    li.append(rank, mid, total);
+    return { li, rank, move, track, fill, pop, tot, shown: null, popTimer: 0 };
+  };
 
   const render = (groups) => {
     const rows = groups.map((g) => ({ ...g, total: PARTS.reduce((s, p) => s + (g[p] ?? 0), 0) }))
@@ -275,14 +324,17 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
 
     const top = rows.length ? rows[0].total : 0;
     const max = Math.max(top, 1);
+    const animate = !reduce.matches;
 
     // Podium: visual order 2nd · 1st · 3rd, heights by score
     const pod = $('podium');
     const slots = [rows[1], rows[0], rows[2]];
     const cls = ['s2', 's1', 's3'];
     pod.replaceChildren(...slots.map((r, k) => {
-      if (!r) { const e = el('div', 'step empty'); e.style.height = ['62%', '100%', '46%'][k]; return e; }
-      const s = el('div', `step ${cls[k]}${first ? ' rise' : ''}`);
+      if (!r) { const e = el('div', 'step empty'); e.style.height = ['62%', '100%', '46%'][k]; podiumWho[k] = ''; return e; }
+      const changed = podiumWho[k] !== String(r.group);
+      podiumWho[k] = String(r.group);
+      const s = el('div', `step ${cls[k]}${changed ? ' rise' : ''}`);
       s.style.height = `${Math.round(45 + 55 * (r.total / max))}%`;
       if (first) s.style.animationDelay = `${[120, 0, 240][k]}ms`;
       if (r.rank === 1) s.append(svgUse(ICON_CROWN));
@@ -291,40 +343,76 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
     }));
     pod.setAttribute('aria-label', 'แท่นอันดับ: ' + rows.slice(0, 3).map((r) => `อันดับ ${r.rank} กลุ่ม ${r.group} ${fmt(r.total)} คะแนน`).join(', '));
 
-    // Full ranking
-    $('board').replaceChildren(...rows.map((r, i) => {
-      const li = el('li', 'item' + (r.rank === 1 ? ' lead' : '') + (first ? ' rise' : ''));
-      if (first) li.style.animationDelay = `${i * 60}ms`;
-      const rank = el('div', 'rank num', r.rank);
-      rank.setAttribute('aria-label', `อันดับ ${r.rank}`);
-      const mid = el('div', 'mid');
-      const name = el('div', 'name', `กลุ่ม ${r.group}`);
+    // Full ranking — rows are kept and moved, so a change in order slides instead of jumping
+    const board = $('board');
+    const before = new Map();
+    for (const [g, R] of rowEls) before.set(g, R.li.getBoundingClientRect().top);
+    board.querySelectorAll('.ghost').forEach((n) => n.remove());
+    const present = new Set(rows.map((r) => r.group));
+    for (const [g, R] of rowEls) if (!present.has(g)) { R.li.remove(); rowEls.delete(g); }
+
+    rows.forEach((r, i) => {
+      let R = rowEls.get(r.group);
+      const isNew = !R;
+      if (isNew) { R = makeRow(r.group); rowEls.set(r.group, R); }
+      board.append(R.li);
+
+      R.li.className = 'item' + (r.rank === 1 ? ' lead' : '') + (isNew && animate ? ' rise' : '');
+      if (isNew && animate) R.li.style.animationDelay = `${i * 60}ms`;
+      R.rank.textContent = r.rank;
+      R.rank.setAttribute('aria-label', `อันดับ ${r.rank}`);
+
       const d = moved.get(r.group);
+      R.move.hidden = !d;
       if (d) {
-        const m = el('span', 'move ' + (d > 0 ? 'up' : 'down'));
-        m.append(svgUse(d > 0 ? ICON_UP : ICON_DOWN), document.createTextNode(`${d > 0 ? 'ขึ้น' : 'ลง'} ${Math.abs(d)}`));
-        name.append(m);
+        R.move.className = 'move ' + (d > 0 ? 'up' : 'down');
+        R.move.replaceChildren(svgUse(d > 0 ? ICON_UP : ICON_DOWN), document.createTextNode(`${d > 0 ? 'ขึ้น' : 'ลง'} ${Math.abs(d)}`));
       }
-      const track = el('div', 'track');
-      track.setAttribute('role', 'img');
-      track.setAttribute('aria-label', `กลุ่ม ${r.group}: ` + PARTS.map((p, k) => `${['คะแนนล่าสุด', 'ตอบคำถาม', 'skill', 'โหวต'][k]} ${fmt(r[p])}`).join(', '));
-      const fill = el('div', 'fill' + (first ? ' grow' : ''));
-      if (first) fill.style.animationDelay = `${150 + i * 60}ms`;
-      fill.style.width = `${(r.total / max) * 100}%`;
-      PARTS.forEach((p, k) => {
-        if (!(r[p] > 0)) return;
+
+      R.track.setAttribute('aria-label', `กลุ่ม ${r.group}: ` + PARTS.map((p, k) => `${PART_NAMES[k]} ${fmt(r[p])}`).join(', '));
+      R.fill.replaceChildren(...PARTS.filter((p) => r[p] > 0).map((p) => {
         const seg = el('i');
         seg.style.flex = `${r[p]} 0 0`;
-        seg.style.background = `var(--c${k})`;
-        fill.append(seg);
-      });
-      track.append(fill);
-      mid.append(name, track);
-      const tot = el('div', 'total num', fmt(r.total));
-      tot.append(el('small', null, 'คะแนน'));
-      li.append(rank, mid, tot);
-      return li;
-    }));
+        seg.style.background = `var(--c${PARTS.indexOf(p)})`;
+        return seg;
+      }));
+      const scale = `scaleX(${r.total / max})`;
+      if (isNew && animate) {
+        R.fill.style.transition = 'none';
+        R.fill.style.transform = 'scaleX(0)';
+        void R.fill.offsetWidth;
+        R.fill.style.transition = '';
+        R.fill.style.transitionDelay = `${150 + i * 60}ms`;
+      } else R.fill.style.transitionDelay = '0ms';
+      R.fill.style.transform = scale;
+
+      // Score: count up from what was shown; a "+N" badge pops beside it when it changes
+      const from = isNew ? (animate ? 0 : null) : R.shown;
+      countTo(R.tot, from, r.total, isNew ? 150 + i * 60 : 0);
+      if (!isNew && R.shown != null && R.shown !== r.total) {
+        const diff = r.total - R.shown;
+        R.pop.hidden = true;
+        void R.pop.offsetWidth; // restart the pop animation
+        R.pop.hidden = false;
+        R.pop.className = 'pop num ' + (diff > 0 ? 'up' : 'down');
+        R.pop.textContent = `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}`;
+        clearTimeout(R.popTimer);
+        R.popTimer = setTimeout(() => { R.pop.hidden = true; }, 6000);
+        if (animate) R.li.animate([{ backgroundColor: 'color-mix(in srgb, var(--accent) 22%, var(--card))' }, { backgroundColor: 'var(--card)' }], { duration: 1600, easing: 'ease-out' });
+      }
+      R.shown = r.total;
+    });
+
+    // Slide rows from their old place to the new one
+    if (animate) for (const [g, R] of rowEls) {
+      const old = before.get(g);
+      if (old == null) continue;
+      const dy = old - R.li.getBoundingClientRect().top;
+      if (!dy) continue;
+      R.li.style.zIndex = dy > 0 ? '2' : '1';
+      R.li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 750, easing: EASE })
+        .finished.then(() => { R.li.style.zIndex = ''; }, () => {});
+    }
 
     // Breakdown table
     $('rows').replaceChildren(...rows.map((r) => {
@@ -392,7 +480,7 @@ footer{padding:clamp(28px,4vw,48px) var(--gut) max(28px,env(safe-area-inset-bott
   });
 
   load();
-  setInterval(load, 60000);
+  setInterval(load, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 }
 </script>
